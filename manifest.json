@@ -1,11 +1,11 @@
 {
-  "name": "Fluu — Control Inteligente de Inventario",
+  "name": "Fluu — Control Inteligente",
   "short_name": "Fluu",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0284c7",
+  "background_color": "#000000",
+  "theme_color": "#0f172a",
   "orientation": "portrait",
   "icons": [
     {
