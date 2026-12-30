@@ -2,31 +2,67 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Inventario Cero Pérdidas — V3.2</title>
   <script>
-    const s = document.createElement('script');
-    s.src = 'https://' + 'cdn.jsdelivr.net' + '/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
+    const proto = "https" + "://";
+    const s = document.createElement("script");
+    s.src = proto + ["cdn", "jsdelivr", "net"].join(".") + "/npm/html5-qrcode@2.3.8/html5-qrcode.min.js";
     document.head.appendChild(s);
+
+    const w3 = "http" + "://" + ["www", "w3", "org"].join(".") + "/2000/svg";
+    const svgIcon = "<svg xmlns='" + w3 + "' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230284c7'/><text y='.9em' font-size='70' x='15'>📦</text></svg>";
+    const manifest = {
+      name: "Inventario Cero Pérdidas",
+      short_name: "Inventario Pro",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#0f172a",
+      theme_color: "#0284c7",
+      icons: [{
+        src: "data:image/svg+xml," + encodeURIComponent(svgIcon),
+        sizes: "192x192",
+        type: "image/svg+xml"
+      }]
+    };
+    const link = document.createElement("link");
+    link.rel = "manifest";
+    link.href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(manifest));
+    document.head.appendChild(link);
   </script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; display: flex; justify-content: center; }
-    .card { background: #1e293b; width: 100%; max-width: 420px; padding: 24px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
-    .badge { display: inline-block; background: rgba(56,189,248,0.15); color: #38bdf8; font-size: 0.75rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; margin-bottom: 8px; }
-    h1 { font-size: 1.4rem; margin: 0 0 6px; color: #f8fafc; }
-    p.sub { font-size: 0.9rem; color: #94a3b8; margin: 0 0 18px; }
-    label { display: block; font-size: 0.85rem; margin-bottom: 6px; color: #cbd5e1; font-weight: 600; }
-    select, input { width: 100%; padding: 13px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 1rem; margin-bottom: 14px; }
-    .scan-btn { width: 100%; padding: 12px; border-radius: 10px; border: 1px dashed #38bdf8; background: rgba(56,189,248,0.1); color: #38bdf8; font-weight: 700; cursor: pointer; margin-bottom: 14px; font-size: 0.95rem; }
-    #reader { width: 100%; margin-bottom: 14px; border-radius: 10px; overflow: hidden; display: none; border: 2px solid #38bdf8; }
-    .tipo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
-    .tipo-btn { padding: 14px; border-radius: 10px; border: 2px solid #334155; background: #0f172a; color: #94a3b8; font-weight: 700; cursor: pointer; font-size: 1rem; }
+    body { background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; display: flex; justify-content: center; }
+    .card { background: #1e293b; width: 100%; max-width: 440px; padding: 20px; border-radius: 18px; box-shadow: 0 12px 30px rgba(0,0,0,0.45); }
+    .badge { display: inline-block; background: rgba(56,189,248,0.15); color: #38bdf8; font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; margin-bottom: 6px; }
+    h1 { font-size: 1.35rem; margin: 0 0 14px; color: #f8fafc; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .kpi { background: #0f172a; padding: 10px 8px; border-radius: 12px; border: 1px solid #334155; text-align: center; }
+    .kpi-val { font-size: 1.05rem; font-weight: 800; color: #f8fafc; display: block; }
+    .kpi-val.warn { color: #fb7185; }
+    .kpi-val.money { color: #34d399; }
+    .kpi-lbl { font-size: 0.68rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.3px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: #0f172a; padding: 5px; border-radius: 12px; margin-bottom: 16px; }
+    .tab-btn { padding: 10px; border: none; border-radius: 9px; background: transparent; color: #94a3b8; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+    .tab-btn.active { background: #1e293b; color: #38bdf8; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+    label { display: block; font-size: 0.82rem; margin-bottom: 5px; color: #cbd5e1; font-weight: 600; }
+    select, input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #fff; font-size: 0.98rem; margin-bottom: 12px; }
+    .scan-btn { width: 100%; padding: 11px; border-radius: 10px; border: 1px dashed #38bdf8; background: rgba(56,189,248,0.1); color: #38bdf8; font-weight: 700; cursor: pointer; margin-bottom: 12px; font-size: 0.92rem; }
+    #reader { width: 100%; margin-bottom: 12px; border-radius: 10px; overflow: hidden; display: none; border: 2px solid #38bdf8; }
+    .tipo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+    .tipo-btn { padding: 12px; border-radius: 10px; border: 2px solid #334155; background: #0f172a; color: #94a3b8; font-weight: 700; cursor: pointer; font-size: 0.95rem; }
     .tipo-btn.active-venta { border-color: #f43f5e; background: rgba(244,63,94,0.15); color: #fda4af; }
     .tipo-btn.active-entrada { border-color: #10b981; background: rgba(16,185,129,0.15); color: #6ee7b7; }
-    .submit-btn { width: 100%; padding: 16px; border: none; border-radius: 12px; background: #0284c7; color: white; font-size: 1.05rem; font-weight: 700; cursor: pointer; }
+    .total-box { background: rgba(2,132,199,0.15); border: 1px solid #0284c7; padding: 12px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .total-box span { font-size: 0.85rem; color: #bae6fd; font-weight: 600; }
+    .total-box strong { font-size: 1.2rem; color: #38bdf8; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .submit-btn { width: 100%; padding: 15px; border: none; border-radius: 12px; background: #0284c7; color: white; font-size: 1rem; font-weight: 700; cursor: pointer; }
+    .submit-btn.green { background: #059669; }
     .submit-btn:disabled { background: #475569; cursor: not-allowed; }
-    #estado { margin-top: 14px; padding: 12px; border-radius: 10px; font-size: 0.9rem; display: none; text-align: center; font-weight: 600; }
+    .estado { margin-top: 12px; padding: 11px; border-radius: 10px; font-size: 0.88rem; display: none; text-align: center; font-weight: 600; }
     .ok { background: rgba(16,185,129,0.2); color: #6ee7b7; border: 1px solid #10b981; }
     .err { background: rgba(244,63,94,0.2); color: #fda4af; border: 1px solid #f43f5e; }
   </style>
@@ -34,75 +70,150 @@
 <body>
   <div class="card">
     <span class="badge">INVENTARIO CERO PÉRDIDAS • V3.2</span>
-    <h1>Control de Almacén</h1>
-    <p class="sub">Escáner óptico y conexión permanente</p>
+    <h1>Centro de Control</h1>
+
+    <div class="kpi-grid">
+      <div class="kpi"><span id="kpiTotal" class="kpi-val">-</span><span class="kpi-lbl">Productos</span></div>
+      <div class="kpi"><span id="kpiAlertas" class="kpi-val warn">-</span><span class="kpi-lbl">Stock Bajo</span></div>
+      <div class="kpi"><span id="kpiValor" class="kpi-val money">-</span><span class="kpi-lbl">Valor Total</span></div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" id="tabMov" class="tab-btn active" onclick="cambiarTab('mov')">⚡ Movimientos</button>
+      <button type="button" id="tabNuevo" class="tab-btn" onclick="cambiarTab('nuevo')">➕ Nuevo Producto</button>
+    </div>
 
     <button type="button" id="btnScan" class="scan-btn" onclick="toggleScanner()">📷 Escanear Código de Barras</button>
     <div id="reader"></div>
 
-    <label for="buscador">Buscar por nombre o código</label>
-    <input type="text" id="buscador" placeholder="Ej. Pulparindo o 725226..." oninput="filtrarProductos()">
+    <div id="secMov">
+      <label for="buscador">Buscar por nombre o código</label>
+      <input type="text" id="buscador" placeholder="Ej. Pulparindo o 725226..." oninput="filtrarProductos()">
 
-    <label for="producto">Producto seleccionado</label>
-    <select id="producto">
-      <option value="">Cargando catálogo...</option>
-    </select>
+      <label for="producto">Producto seleccionado</label>
+      <select id="producto" onchange="actualizarTotal()"></select>
 
-    <label>Tipo de movimiento</label>
-    <div class="tipo-grid">
-      <button type="button" id="btnVenta" class="tipo-btn active-venta" onclick="setTipo('VENTA')">- VENTA</button>
-      <button type="button" id="btnEntrada" class="tipo-btn" onclick="setTipo('ENTRADA')">+ ENTRADA</button>
+      <label>Tipo de movimiento</label>
+      <div class="tipo-grid">
+        <button type="button" id="btnVenta" class="tipo-btn active-venta" onclick="setTipo('VENTA')">- VENTA</button>
+        <button type="button" id="btnEntrada" class="tipo-btn" onclick="setTipo('ENTRADA')">+ ENTRADA</button>
+      </div>
+
+      <label for="cantidad">Cantidad (unidades)</label>
+      <input type="number" id="cantidad" value="1" min="1" max="500" oninput="actualizarTotal()">
+
+      <div class="total-box">
+        <span id="lblTotal">Total a cobrar:</span>
+        <strong id="valTotal">$0.00 MXN</strong>
+      </div>
+
+      <button id="btnEnviar" class="submit-btn" onclick="enviarMovimiento()">Registrar Movimiento</button>
+      <div id="estadoMov" class="estado"></div>
     </div>
 
-    <label for="cantidad">Cantidad (unidades)</label>
-    <input type="number" id="cantidad" value="1" min="1" max="500">
+    <div id="secNuevo" style="display:none;">
+      <label for="newId">Código de barras / ID (escanea arriba o escribe)</label>
+      <input type="text" id="newId" placeholder="Ej. 7501055300075">
 
-    <button id="btnEnviar" class="submit-btn" onclick="enviarMovimiento()">Registrar Movimiento</button>
-    <div id="estado"></div>
+      <label for="newNombre">Nombre del producto</label>
+      <input type="text" id="newNombre" placeholder="Ej. Galletas Emperador Chocolate">
+
+      <div class="row-2">
+        <div>
+          <label for="newPrecio">Precio ($ MXN)</label>
+          <input type="number" id="newPrecio" placeholder="18" min="1">
+        </div>
+        <div>
+          <label for="newStock">Stock inicial</label>
+          <input type="number" id="newStock" placeholder="10" min="0">
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div>
+          <label for="newMin">Stock mínimo alerta</label>
+          <input type="number" id="newMin" value="3" min="1">
+        </div>
+        <div>
+          <label for="newNegocio">Negocio</label>
+          <input type="text" id="newNegocio" value="Comercio Local">
+        </div>
+      </div>
+
+      <button id="btnGuardarNuevo" class="submit-btn green" onclick="guardarNuevoProducto()">Guardar en Catálogo</button>
+      <div id="estadoNuevo" class="estado"></div>
+    </div>
   </div>
 
   <script>
     const DOMINIO_FIJO = ["hydrated-expand-gone", "ngrok-free", "dev"].join(".");
     const BASE_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
-      ? "http://localhost:5678/webhook"
-      : "https://" + DOMINIO_FIJO + "/webhook";
+      ? "http" + "://localhost:5678/webhook"
+      : "https" + "://" + DOMINIO_FIJO + "/webhook";
 
     const URL_MOVIMIENTO = BASE_URL + "/inventario-movimiento";
     const URL_PRODUCTOS = BASE_URL + "/inventario-productos";
-    const HEADERS_NGROK = {
-      "Content-Type": "application/json",
-      "ngrok-skip-browser-warning": "true"
-    };
+    const URL_NUEVO = BASE_URL + "/inventario-nuevo";
+    const HEADERS_NGROK = { "Content-Type": "application/json", "ngrok-skip-browser-warning": "true" };
 
     let tipoActual = "VENTA";
+    let tabActual = "mov";
     let catalogoCompleto = [];
     let html5QrCode = null;
     let escaneando = false;
+
+    function cambiarTab(tab) {
+      tabActual = tab;
+      document.getElementById("tabMov").className = tab === "mov" ? "tab-btn active" : "tab-btn";
+      document.getElementById("tabNuevo").className = tab === "nuevo" ? "tab-btn active" : "tab-btn";
+      document.getElementById("secMov").style.display = tab === "mov" ? "block" : "none";
+      document.getElementById("secNuevo").style.display = tab === "nuevo" ? "block" : "none";
+    }
 
     async function cargarCatalogo() {
       try {
         const res = await fetch(URL_PRODUCTOS, { headers: HEADERS_NGROK });
         catalogoCompleto = await res.json();
+        actualizarKPIs(catalogoCompleto);
         renderizarOpciones(catalogoCompleto);
       } catch (e) {
-        document.getElementById("producto").innerHTML = `<option value="">Error al conectar (revisa n8n y ngrok)</option>`;
+        document.getElementById("producto").innerHTML = "<option value=''>Error al conectar (revisa n8n y ngrok)</option>";
       }
+    }
+
+    function actualizarKPIs(lista) {      document.getElementById("kpiTotal").textContent = lista.length;
+      const alertas = lista.filter(p => Number(p.Existencia) <= Number(p.Stock_Minimo)).length;
+      document.getElementById("kpiAlertas").textContent = alertas;
+      const valor = lista.reduce((acc, p) => acc + (Number(p.Existencia || 0) * Number(p.Precio_Unitario || 0)), 0);
+      document.getElementById("kpiValor").textContent = "$" + valor.toLocaleString("es-MX");
     }
 
     function renderizarOpciones(lista) {
       const select = document.getElementById("producto");
       select.innerHTML = "";
       if (lista.length === 0) {
-        select.innerHTML = `<option value="">Sin coincidencias</option>`;
+        select.innerHTML = "<option value=''>Sin coincidencias</option>";
+        actualizarTotal();
         return;
       }
       lista.forEach(p => {
         const opt = document.createElement("option");
         opt.value = p.ID_Producto;
+        opt.dataset.precio = p.Precio_Unitario || 0;
         const alerta = Number(p.Existencia) <= Number(p.Stock_Minimo) ? " ⚠️" : "";
-        opt.textContent = `${p.ID_Producto} - ${p.Producto} (Stock: ${p.Existencia} | $${p.Precio_Unitario})${alerta}`;
+        opt.textContent = p.ID_Producto + " - " + p.Producto + " (Stock: " + p.Existencia + " | $" + p.Precio_Unitario + ")" + alerta;
         select.appendChild(opt);
       });
+      actualizarTotal();
+    }
+
+    function actualizarTotal() {
+      const select = document.getElementById("producto");
+      const opt = select.options[select.selectedIndex];
+      const precio = opt ? Number(opt.dataset.precio || 0) : 0;
+      const cant = Number(document.getElementById("cantidad").value || 0);
+      document.getElementById("lblTotal").textContent = tipoActual === "VENTA" ? "Total a cobrar:" : "Valor de entrada:";
+      document.getElementById("valTotal").textContent = "$" + (precio * cant).toFixed(2) + " MXN";
     }
 
     function filtrarProductos() {
@@ -142,8 +253,12 @@
             { fps: 25, qrbox: { width: 280, height: 110 }, aspectRatio: 1.777778 },
             (codigoLeido) => {
               if (navigator.vibrate) navigator.vibrate(100);
-              document.getElementById("buscador").value = codigoLeido;
-              filtrarProductos();
+              if (tabActual === "mov") {
+                document.getElementById("buscador").value = codigoLeido;
+                filtrarProductos();
+              } else {
+                document.getElementById("newId").value = codigoLeido;
+              }
               toggleScanner();
             }
           );
@@ -165,11 +280,12 @@
       tipoActual = tipo;
       document.getElementById("btnVenta").className = tipo === "VENTA" ? "tipo-btn active-venta" : "tipo-btn";
       document.getElementById("btnEntrada").className = tipo === "ENTRADA" ? "tipo-btn active-entrada" : "tipo-btn";
+      actualizarTotal();
     }
 
     async function enviarMovimiento() {
       const btn = document.getElementById("btnEnviar");
-      const estado = document.getElementById("estado");
+      const estado = document.getElementById("estadoMov");
       const id_producto = document.getElementById("producto").value;
       const cantidad = Number(document.getElementById("cantidad").value);
 
@@ -183,19 +299,18 @@
         const res = await fetch(URL_MOVIMIENTO, {
           method: "POST",
           headers: HEADERS_NGROK,
-          body: JSON.stringify({ id_producto, movimiento: tipoActual, cantidad })
+          body: JSON.stringify({ id_producto: id_producto, movimiento: tipoActual, cantidad: cantidad })
         });
-
         if (!res.ok) throw new Error("Error en n8n");
 
-        estado.className = "ok";
-        estado.textContent = `¡Listo! ${tipoActual} de ${cantidad} unidad(es) registrada.`;
+        estado.className = "estado ok";
+        estado.textContent = "¡Listo! " + tipoActual + " de " + cantidad + " unidad(es) registrada.";
         estado.style.display = "block";
         document.getElementById("cantidad").value = 1;
         document.getElementById("buscador").value = "";
         await cargarCatalogo();
       } catch (e) {
-        estado.className = "err";
+        estado.className = "err estado";
         estado.textContent = "Error al conectar con n8n.";
         estado.style.display = "block";
       } finally {
@@ -204,8 +319,62 @@
       }
     }
 
+    async function guardarNuevoProducto() {
+      const btn = document.getElementById("btnGuardarNuevo");
+      const estado = document.getElementById("estadoNuevo");
+      const id_producto = document.getElementById("newId").value.trim();
+      const producto = document.getElementById("newNombre").value.trim();
+      const precio_unitario = Number(document.getElementById("newPrecio").value);
+      const existencia = Number(document.getElementById("newStock").value);
+      const stock_minimo = Number(document.getElementById("newMin").value);
+      const negocio = document.getElementById("newNegocio").value.trim();
+
+      if (!id_producto || !producto || precio_unitario <= 0) {
+        alert("Completa código, nombre y precio del producto.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Guardando en la nube...";
+      estado.style.display = "none";
+
+      try {
+        const res = await fetch(URL_NUEVO, {
+          method: "POST",
+          headers: HEADERS_NGROK,
+          body: JSON.stringify({
+            id_producto: id_producto,
+            negocio: negocio,
+            producto: producto,
+            existencia: existencia,
+            stock_minimo: stock_minimo,
+            precio_unitario: precio_unitario
+          })
+        });
+        if (!res.ok) throw new Error("Error al guardar");
+
+        estado.className = "estado ok";
+        estado.textContent = "¡Producto " + producto + " agregado al catálogo!";
+        estado.style.display = "block";
+        document.getElementById("newId").value = "";
+        document.getElementById("newNombre").value = "";
+        document.getElementById("newPrecio").value = "";
+        document.getElementById("newStock").value = "";
+        await cargarCatalogo();
+      } catch (e) {
+        estado.className = "estado err";
+        estado.textContent = "Error al guardar producto (revisa Webhook2 en n8n).";
+        estado.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Guardar en Catálogo";
+      }
+    }
+
     cargarCatalogo();
   </script>
 </body>
 </html>
+
+      
 
