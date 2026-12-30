@@ -1,0 +1,23 @@
+{
+  "name": "Inventario Cero Pérdidas",
+  "short_name": "Inventario Pro",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0284c7",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://jsdelivr.net",
+      "sizes": "72x72",
+      "type": "image/png"
+    },
+    {
+      "src": "https://jsdelivr.net",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
