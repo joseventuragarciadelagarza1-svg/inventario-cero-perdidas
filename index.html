@@ -1,9 +1,9 @@
-
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Inventario Cero Pérdidas — V3</title>
+  <title>Inventario Cero Pérdidas — V3.2</title>
   <script>
     const s = document.createElement('script');
     s.src = 'https://' + 'cdn.jsdelivr.net' + '/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
@@ -33,15 +33,15 @@
 </head>
 <body>
   <div class="card">
-    <span class="badge">INVENTARIO CERO PÉRDIDAS • V3</span>
+    <span class="badge">INVENTARIO CERO PÉRDIDAS • V3.2</span>
     <h1>Control de Almacén</h1>
-    <p class="sub">Escáner óptico y sincronización en vivo</p>
+    <p class="sub">Escáner óptico y conexión permanente</p>
 
     <button type="button" id="btnScan" class="scan-btn" onclick="toggleScanner()">📷 Escanear Código de Barras</button>
     <div id="reader"></div>
 
     <label for="buscador">Buscar por nombre o código</label>
-    <input type="text" id="buscador" placeholder="Ej. Refresco o 97884..." oninput="filtrarProductos()">
+    <input type="text" id="buscador" placeholder="Ej. Pulparindo o 725226..." oninput="filtrarProductos()">
 
     <label for="producto">Producto seleccionado</label>
     <select id="producto">
@@ -62,13 +62,17 @@
   </div>
 
   <script>
-    const SUBDOMINIO_TUNEL = "version-verde-cents-improved";
+    const DOMINIO_FIJO = ["hydrated-expand-gone", "ngrok-free", "dev"].join(".");
     const BASE_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
       ? "http://localhost:5678/webhook"
-      : "https://" + SUBDOMINIO_TUNEL + "about:sanitized";
+      : "https://" + DOMINIO_FIJO + "/webhook";
 
     const URL_MOVIMIENTO = BASE_URL + "/inventario-movimiento";
     const URL_PRODUCTOS = BASE_URL + "/inventario-productos";
+    const HEADERS_NGROK = {
+      "Content-Type": "application/json",
+      "ngrok-skip-browser-warning": "true"
+    };
 
     let tipoActual = "VENTA";
     let catalogoCompleto = [];
@@ -77,11 +81,11 @@
 
     async function cargarCatalogo() {
       try {
-        const res = await fetch(URL_PRODUCTOS);
+        const res = await fetch(URL_PRODUCTOS, { headers: HEADERS_NGROK });
         catalogoCompleto = await res.json();
         renderizarOpciones(catalogoCompleto);
       } catch (e) {
-        document.getElementById("producto").innerHTML = `<option value="">Error al conectar con n8n</option>`;
+        document.getElementById("producto").innerHTML = `<option value="">Error al conectar (revisa n8n y ngrok)</option>`;
       }
     }
 
@@ -178,7 +182,7 @@
       try {
         const res = await fetch(URL_MOVIMIENTO, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: HEADERS_NGROK,
           body: JSON.stringify({ id_producto, movimiento: tipoActual, cantidad })
         });
 
@@ -204,3 +208,4 @@
   </script>
 </body>
 </html>
+
