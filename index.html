@@ -62,7 +62,6 @@
   </div>
 
   <script>
-    // Si abres en laptop (localhost), usa localhost:5678. Si abres en celular (GitHub), usa el túnel de Cloudflare:
     const SUBDOMINIO_TUNEL = "version-verde-cents-improved";
     const BASE_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
       ? "http://localhost:5678/webhook"
@@ -117,26 +116,35 @@
 
       if (!escaneando) {
         if (typeof Html5Qrcode === "undefined") {
-          alert("Aún está cargando la librería del escáner. Espera 3 segundos y vuelve a intentar.");
+          alert("Cargando motor óptico... intenta de nuevo en 2 segundos.");
           return;
         }
         readerDiv.style.display = "block";
         btnScan.textContent = "⏹ Detener Cámara";
-        html5QrCode = new Html5Qrcode("reader");
+        html5QrCode = new Html5Qrcode("reader", {
+          formatsToSupport: [
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.UPC_A,
+            Html5QrcodeSupportedFormats.CODE_128
+          ],
+          experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+        });
         escaneando = true;
         const camara = window.location.hostname === "localhost" ? "user" : "environment";
         try {
           await html5QrCode.start(
             { facingMode: camara },
-            { fps: 10, qrbox: { width: 250, height: 120 } },
+            { fps: 25, qrbox: { width: 280, height: 110 }, aspectRatio: 1.777778 },
             (codigoLeido) => {
+              if (navigator.vibrate) navigator.vibrate(100);
               document.getElementById("buscador").value = codigoLeido;
               filtrarProductos();
               toggleScanner();
             }
           );
         } catch (err) {
-          alert("No se pudo abrir la cámara. Verifica los permisos del navegador.");
+          alert("No se pudo abrir la cámara. Revisa los permisos.");
           escaneando = false;
           readerDiv.style.display = "none";
           btnScan.textContent = "📷 Escanear Código de Barras";
