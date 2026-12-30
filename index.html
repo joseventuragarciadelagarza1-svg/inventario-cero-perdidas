@@ -21,7 +21,7 @@
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; display: flex; justify-content: center; }
     .card { background: #1e293b; width: 100%; max-width: 440px; padding: 20px; border-radius: 18px; box-shadow: 0 12px 30px rgba(0,0,0,0.45); }
-    .badge { display: inline-block; background: rgba(56,189,248,0.15); color: #38bdf8; font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; margin-bottom: 6px; }
+    .badge { display: inline-block; background: rgba(16,185,129,0.18); color: #34d399; font-size: 0.72rem; font-weight: 700; padding: 4px 10px; border-radius: 99px; margin-bottom: 6px; }
     h1 { font-size: 1.35rem; margin: 0 0 14px; color: #f8fafc; }
     .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
     .kpi { background: #0f172a; padding: 10px 8px; border-radius: 12px; border: 1px solid #334155; text-align: center; }
@@ -54,7 +54,7 @@
 </head>
 <body>
   <div class="card">
-    <span class="badge">FLUU • V3.2</span>
+    <span class="badge">FLUU • NUBE 24/7 • V3.2</span>
     <h1>Centro de Control</h1>
 
     <div class="kpi-grid">
@@ -131,15 +131,8 @@
   </div>
 
   <script>
-    const DOMINIO_FIJO = ["hydrated-expand-gone", "ngrok-free", "dev"].join(".");
-    const BASE_URL = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
-      ? "http" + "://localhost:5678/webhook"
-      : "https" + "://" + DOMINIO_FIJO + "/webhook";
-
-    const URL_MOVIMIENTO = BASE_URL + "/inventario-movimiento";
-    const URL_PRODUCTOS = BASE_URL + "/inventario-productos";
-    const URL_NUEVO = BASE_URL + "/inventario-nuevo";
-    const HEADERS_NGROK = { "Content-Type": "application/json", "ngrok-skip-browser-warning": "true" };
+    const SCRIPT_ID = "AKfycbzzotXNd6ngqpO2qLqisOMUXoXh6L-jFW9I_PNlkOqPJzihuC27qg3i0whj5OKvHnqlNg";
+    const API_URL = "https" + "://" + ["script", "google", "com"].join(".") + "/macros/s/" + SCRIPT_ID + "/exec";
 
     let tipoActual = "VENTA";
     let tabActual = "mov";
@@ -157,12 +150,12 @@
 
     async function cargarCatalogo() {
       try {
-        const res = await fetch(URL_PRODUCTOS, { headers: HEADERS_NGROK });
+        const res = await fetch(API_URL);
         catalogoCompleto = await res.json();
         actualizarKPIs(catalogoCompleto);
         renderizarOpciones(catalogoCompleto);
       } catch (e) {
-        document.getElementById("producto").innerHTML = "<option value=''>Error al conectar (revisa n8n y ngrok)</option>";
+        document.getElementById("producto").innerHTML = "<option value=''>Error al conectar con la nube</option>";
       }
     }
 
@@ -210,7 +203,6 @@
       );
       renderizarOpciones(filtrados);
     }
-
     async function toggleScanner() {
       const readerDiv = document.getElementById("reader");
       const btnScan = document.getElementById("btnScan");
@@ -282,76 +274,83 @@
       estado.style.display = "none";
 
       try {
-        const res = await fetch(URL_MOVIMIENTO, {
+        const res = await fetch(API_URL, {
           method: "POST",
-          headers: HEADERS_NGROK,
-          body: JSON.stringify({ id_producto: id_producto, movimiento: tipoActual, cantidad: cantidad })
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ accion: "movimiento", id_producto: id_producto, movimiento: tipoActual, cantidad: cantidad })
         });
-        if (!res.ok) throw new Error("Error en n8n");
+        if (!res.ok) throw new Error("Error en servidor");
 
         estado.className = "estado ok";
-estado.textContent = "¡Listo! " + tipoActual + " de " + cantidad + " unidad(es) registrada.";
-estado.style.display = "block";
-document.getElementById("cantidad").value = 1;
-document.getElementById("buscador").value = "";
-await cargarCatalogo();
-} catch (e) {
-estado.className = "err estado";
-estado.textContent = "Error al conectar con n8n.";
-estado.style.display = "block";
-} finally {
-btn.disabled = false;
-btn.textContent = "Registrar Movimiento";
-}
-}
-async function guardarNuevoProducto() {
-const btn = document.getElementById("btnGuardarNuevo");
-const estado = document.getElementById("estadoNuevo");
-const id_producto = document.getElementById("newId").value.trim();
-const producto = document.getElementById("newNombre").value.trim();
-const precio_unitario = Number(document.getElementById("newPrecio").value);
-const existencia = Number(document.getElementById("newStock").value);
-const stock_minimo = Number(document.getElementById("newMin").value);
-const negocio = document.getElementById("newNegocio").value.trim();
-if (!id_producto || !producto || precio_unitario <= 0) {
-alert("Completa código, nombre y precio del producto.");
-return;
-}
-btn.disabled = true;
-btn.textContent = "Guardando en la nube...";
-estado.style.display = "none";
-try {
-const res = await fetch(URL_NUEVO, {
-method: "POST",
-headers: HEADERS_NGROK,
-body: JSON.stringify({
-id_producto: id_producto,
-negocio: negocio,
-producto: producto,
-existencia: existencia,
-stock_minimo: stock_minimo,
-precio_unitario: precio_unitario
-})
-});
-if (!res.ok) throw new Error("Error al guardar");
-estado.className = "estado ok";
-estado.textContent = "¡Producto " + producto + " agregado al catálogo!";
-estado.style.display = "block";
-document.getElementById("newId").value = "";
-document.getElementById("newNombre").value = "";
-document.getElementById("newPrecio").value = "";
-document.getElementById("newStock").value = "";
-await cargarCatalogo();
-} catch (e) {
-estado.className = "estado err";
-estado.textContent = "Error al guardar producto (revisa Webhook2 en n8n).";
-estado.style.display = "block";
-} finally {
-btn.disabled = false;
-btn.textContent = "Guardar en Catálogo";
-}
-}
-cargarCatalogo();
+        estado.textContent = "¡Listo! " + tipoActual + " de " + cantidad + " unidad(es) registrada.";
+        estado.style.display = "block";
+        document.getElementById("cantidad").value = 1;
+        document.getElementById("buscador").value = "";
+        await cargarCatalogo();
+      } catch (e) {
+        estado.className = "err estado";
+        estado.textContent = "Error al conectar con la nube.";
+        estado.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Registrar Movimiento";
+      }
+    }
+
+    async function guardarNuevoProducto() {
+      const btn = document.getElementById("btnGuardarNuevo");
+      const estado = document.getElementById("estadoNuevo");
+      const id_producto = document.getElementById("newId").value.trim();
+      const producto = document.getElementById("newNombre").value.trim();
+      const precio_unitario = Number(document.getElementById("newPrecio").value);
+      const existencia = Number(document.getElementById("newStock").value);
+      const stock_minimo = Number(document.getElementById("newMin").value);
+      const negocio = document.getElementById("newNegocio").value.trim();
+
+      if (!id_producto || !producto || precio_unitario <= 0) {
+        alert("Completa código, nombre y precio del producto.");
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Guardando en la nube...";
+      estado.style.display = "none";
+
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            accion: "nuevo",
+            id_producto: id_producto,
+            negocio: negocio,
+            producto: producto,
+            existencia: existencia,
+            stock_minimo: stock_minimo,
+            precio_unitario: precio_unitario
+          })
+        });
+        if (!res.ok) throw new Error("Error al guardar");
+
+        estado.className = "estado ok";
+        estado.textContent = "¡Producto " + producto + " agregado al catálogo!";
+        estado.style.display = "block";
+        document.getElementById("newId").value = "";
+        document.getElementById("newNombre").value = "";
+        document.getElementById("newPrecio").value = "";
+        document.getElementById("newStock").value = "";
+        await cargarCatalogo();
+      } catch (e) {
+        estado.className = "estado err";
+        estado.textContent = "Error al guardar producto en la nube.";
+        estado.style.display = "block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Guardar en Catálogo";
+      }
+    }
+
+    cargarCatalogo();
   </script>
 </body>
 </html>
