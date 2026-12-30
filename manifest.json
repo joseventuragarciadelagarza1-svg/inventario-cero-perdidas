@@ -9,14 +9,9 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "https://jsdelivr.net",
-      "sizes": "72x72",
-      "type": "image/png"
-    },
-    {
-      "src": "https://jsdelivr.net",
+      "src": "https://flaticon.com",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]
