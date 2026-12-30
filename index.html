@@ -6,33 +6,18 @@
   <meta name="theme-color" content="#0f172a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Inventario Cero Pérdidas — V3.2</title>
+    <link rel="manifest" href="./manifest.json">
   <script>
     const proto = "https" + "://";
     const s = document.createElement("script");
     s.src = proto + ["cdn", "jsdelivr", "net"].join(".") + "/npm/html5-qrcode@2.3.8/html5-qrcode.min.js";
     document.head.appendChild(s);
 
-    const w3 = "http" + "://" + ["www", "w3", "org"].join(".") + "/2000/svg";
-    const svgIcon = "<svg xmlns='" + w3 + "' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230284c7'/><text y='.9em' font-size='70' x='15'>📦</text></svg>";
-    const manifest = {
-      name: "Inventario Cero Pérdidas",
-      short_name: "Inventario Pro",
-      start_url: ".",
-      display: "standalone",
-      background_color: "#0f172a",
-      theme_color: "#0284c7",
-      icons: [{
-        src: "data:image/svg+xml," + encodeURIComponent(svgIcon),
-        sizes: "192x192",
-        type: "image/svg+xml"
-      }]
-    };
-    const link = document.createElement("link");
-    link.rel = "manifest";
-    link.href = "data:application/manifest+json," + encodeURIComponent(JSON.stringify(manifest));
-    document.head.appendChild(link);
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js");
+    }
   </script>
-  <style>
+ <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; display: flex; justify-content: center; }
     .card { background: #1e293b; width: 100%; max-width: 440px; padding: 20px; border-radius: 18px; box-shadow: 0 12px 30px rgba(0,0,0,0.45); }
