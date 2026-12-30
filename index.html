@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Inventario Cero Pérdidas — V3</title>
-  <script src="https://unpkg.com" type="text/javascript"></script>
+  <script src="https://jsdelivr.net" type="text/javascript"></script>
   <style>
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; display: flex; justify-content: center; }
@@ -58,7 +58,6 @@
   </div>
 
   <script>
-    const HOST = window.location.hostname || "localhost";
     const URL_MOVIMIENTO = "https://trycloudflare.com";
     const URL_PRODUCTOS = "https://trycloudflare.com";
 
@@ -126,7 +125,7 @@
             }
           );
         } catch (err) {
-          alert("El navegador bloqueó la cámara (en celular requiere conexión segura HTTPS). Prueba el buscador manual o súbelo a GitHub Pages.");
+          alert("No se pudo abrir la cámara. Verifica los permisos del navegador.");
           escaneando = false;
           readerDiv.style.display = "none";
           btnScan.textContent = "📷 Escanear Código de Barras";
