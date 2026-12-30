@@ -1,6 +1,6 @@
 {
-  "name": "Inventario Cero Pérdidas",
-  "short_name": "Inventario Pro",
+  "name": "Fluu — Control Inteligente de Inventario",
+  "short_name": "Fluu",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,10 +9,16 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "https://flaticon.com",
+      "src": "./icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
     }
   ]
 }
+
