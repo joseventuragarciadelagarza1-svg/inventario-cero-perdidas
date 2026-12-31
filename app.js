@@ -475,5 +475,51 @@ function actualizarEstadoRed() {
 
 window.addEventListener("online", actualizarEstadoRed);
 window.addEventListener("offline", actualizarEstadoRed);
+async function editarProductoSeleccionado() {
+  const select = document.getElementById("producto");
+  const id = select.value;
+  const prod = catalogoCompleto.find(p => String(p.ID_Producto) === String(id));
+  if (!prod) return;
+
+  const nuevoPrecio = prompt("Nuevo precio de venta para " + prod.Producto + " ($ MXN):", prod.Precio_Unitario);
+  if (nuevoPrecio === null) return;
+  const nuevoStock = prompt("Existencia física real en anaquel para " + prod.Producto + ":", prod.Existencia);
+  if (nuevoStock === null) return;
+
+  await enviarConRespaldoOffline({
+    accion: "editar_producto",
+    id_producto: id,
+    precio_unitario: Number(nuevoPrecio),
+    existencia: Number(nuevoStock)
+  }, null);
+  mostrarEstado("estadoMov", "ok", "Producto actualizado correctamente.");
+  await cargarDatos();
+}
+
+async function pedirConsejoIA() {
+  const btn = document.getElementById("btnIA");
+  const caja = document.getElementById("cajaIA");
+  btn.disabled = true;
+  btn.textContent = "🧠 Analizando tus números...";
+  caja.style.display = "none";
+
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ accion: "analizar_ia" })
+    });
+    const data = await res.json();
+    caja.textContent = data.ok ? data.consejo : "No se pudo generar el análisis.";
+    caja.style.display = "block";
+  } catch (e) {
+    caja.textContent = "Error al conectar con el analista de IA.";
+    caja.style.display = "block";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🧠 Analizar Negocio con IA";
+  }
+}
+
 renderizarCarrito();
 verificarSesion();
