@@ -20,25 +20,53 @@
   </script>
 </head>
 <body>
-  <div class="card">
-    <span class="badge">FLUU • NUBE 24/7 • V4.0</span>
+  <!-- PANTALLA DE LOGIN POR PIN Y NEGOCIO -->
+  <div id="loginCard" class="card" style="text-align:center;">
+    <span class="badge">FLUU • ACCESO SEGURO V4.0</span>
+    <h1>Iniciar Sesión</h1>
+    <p style="color:#94a3b8;font-size:0.88rem;margin-bottom:16px;">Ingresa tu PIN de acceso (Dueño o Empleado)</p>
+    <input type="password" id="pinInput" inputmode="numeric" maxlength="6" placeholder="PIN (ej. 2027)" style="text-align:center;font-size:1.3rem;letter-spacing:6px;">
+    <button id="btnLogin" class="submit-btn" onclick="iniciarSesion()">Entrar a Fluu</button>
+    <div id="estadoLogin" class="estado err"></div>
+  </div>
+
+  <!-- PANEL PRINCIPAL -->
+  <div id="appCard" class="card" style="display:none;">
+    <div class="top-header">
+      <span id="badgeRed" class="badge">FLUU • EN LÍNEA V4.0</span>
+      <button type="button" class="logout-btn" onclick="cerrarSesion()">🔒 Salir (<span id="lblRol"></span>)</button>
+    </div>
     <h1>Centro de Control</h1>
 
-    <div class="kpi-grid">
+    <div id="kpiPanel" class="kpi-grid">
       <div class="kpi"><span id="kpiTotal" class="kpi-val">-</span><span class="kpi-lbl">Productos</span></div>
       <div class="kpi"><span id="kpiAlertas" class="kpi-val warn">-</span><span class="kpi-lbl">Stock Bajo</span></div>
       <div class="kpi"><span id="kpiValor" class="kpi-val money">-</span><span class="kpi-lbl">Valor Total</span></div>
     </div>
 
     <div class="tabs">
-      <button type="button" id="tabMov" class="tab-btn active" onclick="cambiarTab('mov')">⚡ Caja / Ticket</button>
-      <button type="button" id="tabNuevo" class="tab-btn" onclick="cambiarTab('nuevo')">➕ Nuevo Producto</button>
+      <button type="button" id="tabMov" class="tab-btn active" onclick="cambiarTab('mov')">⚡ Caja</button>
+      <button type="button" id="tabFiados" class="tab-btn" onclick="cambiarTab('fiados')">📋 Fiados</button>
+      <button type="button" id="tabPedir" class="tab-btn" onclick="cambiarTab('pedir')">📲 Pedir</button>
+      <button type="button" id="tabNuevo" class="tab-btn" onclick="cambiarTab('nuevo')">➕ Nuevo</button>
     </div>
 
-    <button type="button" id="btnScan" class="scan-btn" onclick="toggleScanner()">📷 Escanear Código de Barras</button>
+    <div class="scan-row">
+      <button type="button" id="btnScan" class="scan-btn" onclick="toggleScanner()">📷 Escanear Código</button>
+      <label class="rafaga-lbl"><input type="checkbox" id="chkRafaga"> Ráfaga</label>
+    </div>
     <div id="reader"></div>
 
+    <!-- PESTAÑA 1: CAJA Y TICKET MÚLTIPLE -->
     <div id="secMov">
+      <label>Venta rápida sin código (1 toque)</label>
+      <div class="quick-grid">
+        <button type="button" class="quick-btn" onclick="ventaRapida('Tortillas 1kg', 22)">🫓 Tortilla $22</button>
+        <button type="button" class="quick-btn" onclick="ventaRapida('Pan / Bolillo', 5)">🥖 Pan $5</button>
+        <button type="button" class="quick-btn" onclick="ventaRapida('Bolsa Hielo', 25)">🧊 Hielo $25</button>
+        <button type="button" class="quick-btn" onclick="ventaRapidaManual()">⚖️ Granel $</button>
+      </div>
+
       <label for="buscador">Buscar por nombre o código</label>
       <input type="text" id="buscador" placeholder="Ej. Pulparindo o 725226..." oninput="filtrarProductos()">
 
@@ -61,7 +89,6 @@
         <div id="listaCarrito"></div>
       </div>
 
-      <label>Tipo de movimiento</label>
       <div class="tipo-grid">
         <button type="button" id="btnVenta" class="tipo-btn active-venta" onclick="setTipo('VENTA')">- VENTA</button>
         <button type="button" id="btnEntrada" class="tipo-btn" onclick="setTipo('ENTRADA')">+ ENTRADA</button>
@@ -88,38 +115,80 @@
       </div>
 
       <button id="btnEnviar" class="submit-btn" onclick="enviarTicket()">Registrar Ticket Completo</button>
+      <button id="btnSync" class="submit-btn green" style="display:none;" onclick="sincronizarOffline()">🔄 Sincronizar Ventas Pendientes (<span id="cntOffline">0</span>)</button>
       <div id="estadoMov" class="estado"></div>
     </div>
 
-    <div id="secNuevo" style="display:none;">
-      <label for="newId">Código de barras / ID (escanea arriba o escribe)</label>
-      <input type="text" id="newId" placeholder="Ej. 7501055300075">
-
-      <label for="newNombre">Nombre del producto</label>
-      <input type="text" id="newNombre" placeholder="Ej. Galletas Emperador Chocolate">
+    <!-- PESTAÑA 2: LIBRETA DE FIADOS -->
+    <div id="secFiados" style="display:none;">
+      <label for="fCliente">Nombre del cliente</label>
+      <input type="text" id="fCliente" placeholder="Ej. Doña Lupita">
 
       <div class="row-2">
         <div>
-          <label for="newPrecio">Precio ($ MXN)</label>
+          <label for="fTel">WhatsApp (10 dígitos)</label>
+          <input type="tel" id="fTel" placeholder="8112345678">
+        </div>
+        <div>
+          <label for="fMonto">Monto fiado ($)</label>
+          <input type="number" id="fMonto" placeholder="50" min="1">
+        </div>
+      </div>
+
+      <label for="fConcepto">Productos / Concepto</label>
+      <input type="text" id="fConcepto" placeholder="Ej. Leche, pan y huevos">
+
+      <button id="btnGuardarFiado" class="submit-btn" onclick="registrarFiado()">📋 Anotar Fiado</button>
+      <div id="estadoFiado" class="estado"></div>
+
+      <div class="list-card" style="margin-top:12px;">
+        <div class="cart-title"><span>Cuentas por Cobrar</span><span id="totalFiados">$0</span></div>
+        <div id="listaFiados"></div>
+      </div>
+    </div>
+
+    <!-- PESTAÑA 3: PEDIDO A PROVEEDORES POR WHATSAPP -->
+    <div id="secPedir" style="display:none;">
+      <div class="list-card">
+        <div class="cart-title"><span>Productos con Stock Bajo</span><span id="cntFaltantes">0</span></div>
+        <div id="listaFaltantes"></div>
+      </div>
+      <label for="telProveedor">WhatsApp del Preventista / Proveedor (opcional)</label>
+      <input type="tel" id="telProveedor" placeholder="8112345678">
+      <button type="button" class="submit-btn wa" onclick="enviarPedidoWhatsApp()">📲 Enviar Pedido por WhatsApp</button>
+    </div>
+
+    <!-- PESTAÑA 4: NUEVO PRODUCTO -->
+    <div id="secNuevo" style="display:none;">
+      <label for="newId">Código de barras / ID</label>
+      <input type="text" id="newId" placeholder="Escanea arriba o escribe">
+
+      <label for="newNombre">Nombre del producto</label>
+      <input type="text" id="newNombre" placeholder="Ej. Galletas Emperador">
+
+      <div class="row-2">
+        <div>
+          <label for="newPrecio">Precio Venta ($)</label>
           <input type="number" id="newPrecio" placeholder="18" min="1">
         </div>
+        <div>
+          <label for="newCosto">Costo Compra ($)</label>
+          <input type="number" id="newCosto" placeholder="13" min="0">
+        </div>
+      </div>
+
+      <div class="row-2">
         <div>
           <label for="newStock">Stock inicial</label>
           <input type="number" id="newStock" placeholder="10" min="0">
         </div>
-      </div>
-
-      <div class="row-2">
         <div>
-          <label for="newMin">Stock mínimo alerta</label>
+          <label for="newMin">Stock mínimo</label>
           <input type="number" id="newMin" value="3" min="1">
         </div>
-        <div>
-          <label for="newNegocio">Negocio</label>
-          <input type="text" id="newNegocio" value="Comercio Local">
-        </div>
       </div>
 
+      <input type="hidden" id="newNegocio" value="Comercio Local">
       <button id="btnGuardarNuevo" class="submit-btn green" onclick="guardarNuevoProducto()">Guardar en Catálogo</button>
       <div id="estadoNuevo" class="estado"></div>
     </div>
@@ -128,5 +197,3 @@
   <script src="./app.js"></script>
 </body>
 </html>
-
-
