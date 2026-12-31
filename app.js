@@ -100,10 +100,10 @@ async function cargarDatos() {
     const data = await res.json();
     catalogoCompleto = data.productos || [];
     listaFiados = data.fiados || [];
-    localStorage.setItem("fluu_cache_" + SCRIPT_ID, JSON.stringify(data));
+    localStorage.setItem("fluu_cache_" + TIENDA_ID, JSON.stringify(data));
     renderizarTodo();
   } catch (e) {
-    const cache = localStorage.getItem("fluu_cache_" + SCRIPT_ID);
+    const cache = localStorage.getItem("fluu_cache_" + TIENDA_ID);
     if (cache) {
       const data = JSON.parse(cache);
       catalogoCompleto = data.productos || [];
@@ -422,23 +422,23 @@ async function enviarConRespaldoOffline(payload, mensajeOk) {
     });
     if (mensajeOk) mostrarEstado("estadoMov", "ok", mensajeOk);
   } catch (e) {
-    const cola = JSON.parse(localStorage.getItem("fluu_cola_" + SCRIPT_ID) || "[]");
+    const cola = JSON.parse(localStorage.getItem("fluu_cola_" + TIENDA_ID) || "[]");
     cola.push(payload);
-    localStorage.setItem("fluu_cola_" + SCRIPT_ID, JSON.stringify(cola));
+    localStorage.setItem("fluu_cola_" + TIENDA_ID, JSON.stringify(cola));
     actualizarBotonOffline();
     if (mensajeOk) mostrarEstado("estadoMov", "ok", "Guardado sin internet (se subirá al volver la red).");
   }
 }
 
 function actualizarBotonOffline() {
-  const cola = JSON.parse(localStorage.getItem("fluu_cola_" + SCRIPT_ID) || "[]");
+  const cola = JSON.parse(localStorage.getItem("fluu_cola_" + TIENDA_ID) || "[]");
   const btn = document.getElementById("btnSync");
   document.getElementById("cntOffline").textContent = cola.length;
   btn.style.display = cola.length > 0 ? "block" : "none";
 }
 
 async function sincronizarOffline() {
-  const cola = JSON.parse(localStorage.getItem("fluu_cola_" + SCRIPT_ID) || "[]");
+  const cola = JSON.parse(localStorage.getItem("fluu_cola_" + TIENDA_ID) || "[]");
   if (cola.length === 0) return;
   for (const item of cola) {
     await fetch(API_URL, {
@@ -447,7 +447,7 @@ async function sincronizarOffline() {
       body: JSON.stringify(item)
     });
   }
-  localStorage.removeItem("fluu_cola_" + SCRIPT_ID);
+  localStorage.removeItem("fluu_cola_" + TIENDA_ID);
   actualizarBotonOffline();
   mostrarEstado("estadoMov", "ok", "¡Ventas offline sincronizadas con la nube!");
   await cargarDatos();
