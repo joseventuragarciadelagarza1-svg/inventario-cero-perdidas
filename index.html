@@ -20,15 +20,20 @@
   </script>
 </head>
 <body>
-  <!-- PANTALLA DE LOGIN POR PIN Y NEGOCIO -->
+   <!-- PANTALLA DE LOGIN MULTI-TIENDA -->
   <div id="loginCard" class="card" style="text-align:center;">
-    <span class="badge">FLUU • ACCESO SEGURO V4.0</span>
+    <span class="badge">FLUU • ACCESO MULTI-TIENDA V4.0</span>
     <h1>Iniciar Sesión</h1>
-    <p style="color:#94a3b8;font-size:0.88rem;margin-bottom:16px;">Ingresa tu PIN de acceso (Dueño o Empleado)</p>
-    <input type="password" id="pinInput" inputmode="numeric" maxlength="6" placeholder="PIN (ej. 2027)" style="text-align:center;font-size:1.3rem;letter-spacing:6px;">
-    <button id="btnLogin" class="submit-btn" onclick="iniciarSesion()">Entrar a Fluu</button>
+    <p style="color:#94a3b8;font-size:0.86rem;margin-bottom:16px;">Ingresa las credenciales de tu negocio</p>
+    <input type="text" id="userInput" placeholder="Usuario o correo (ej. admin@fluu.mx)" autocomplete="username">
+    <input type="password" id="passInput" placeholder="Contraseña" autocomplete="current-password">
+    <label style="display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:14px;cursor:pointer;">
+      <input type="checkbox" id="chkRecordar" checked style="width:auto;margin:0;"> Mantener sesión iniciada
+    </label>
+    <button id="btnLogin" class="submit-btn" onclick="iniciarSesion()">Entrar a mi Tienda</button>
     <div id="estadoLogin" class="estado err"></div>
   </div>
+
 
   <!-- PANEL PRINCIPAL -->
   <div id="appCard" class="card" style="display:none;">
@@ -36,7 +41,7 @@
       <span id="badgeRed" class="badge">FLUU • EN LÍNEA V4.0</span>
       <button type="button" class="logout-btn" onclick="cerrarSesion()">🔒 Salir (<span id="lblRol"></span>)</button>
     </div>
-    <h1>Centro de Control</h1>
+    <h1 id="tituloTienda">Centro de Control</h1>
 
     <div id="kpiPanel" class="kpi-grid">
       <div class="kpi"><span id="kpiTotal" class="kpi-val">-</span><span class="kpi-lbl">Productos</span></div>
