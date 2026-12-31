@@ -1,30 +1,112 @@
-const SCRIPT_ID = "AKfycbzzotXNd6ngqpO2qLqisOMUXoXh6L-jFW9I_PNlkOqPJzihuC27qg3i0whj5OKvHnqlNg";
+const DEFAULT_SCRIPT_ID = "AKfycbzzotXNd6ngqpO2qLqisOMUXoXh6L-jFW9I_PNlkOqPJzihuC27qg3i0whj5OKvHnqlNg";
+const params = new URLSearchParams(window.location.search);
+const SCRIPT_ID = params.get("id") || DEFAULT_SCRIPT_ID;
 const API_URL = "https" + "://" + ["script", "google", "com"].join(".") + "/macros/s/" + SCRIPT_ID + "/exec";
 
 let tipoActual = "VENTA";
 let tabActual = "mov";
 let catalogoCompleto = [];
+let listaFiados = [];
 let carrito = [];
 let html5QrCode = null;
 let escaneando = false;
+let ultimoCodigo = "";
+let tiempoUltimoScan = 0;
+
+function verificarSesion() {
+  const rol = sessionStorage.getItem("fluu_rol_" + SCRIPT_ID);
+  if (rol) {
+    document.getElementById("loginCard").style.display = "none";
+    document.getElementById("appCard").style.display = "block";
+    document.getElementById("lblRol").textContent = rol;
+    if (rol === "EMPLEADO") {
+      document.getElementById("kpiPanel").style.display = "none";
+      document.getElementById("tabPedir").style.display = "none";
+      document.getElementById("tabNuevo").style.display = "none";
+    }
+    actualizarEstadoRed();
+    cargarDatos();
+  }
+}
+
+async function iniciarSesion() {
+  const pin = document.getElementById("pinInput").value.trim();
+  const btn = document.getElementById("btnLogin");
+  const err = document.getElementById("estadoLogin");
+  if (!pin) return;
+
+  btn.disabled = true;
+  btn.textContent = "Verificando...";
+  err.style.display = "none";
+
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ accion: "login", pin: pin })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      sessionStorage.setItem("fluu_rol_" + SCRIPT_ID, data.rol);
+      verificarSesion();
+    } else {
+      err.textContent = "PIN incorrecto. Intenta de nuevo.";
+      err.style.display = "block";
+    }
+  } catch (e) {
+    if (pin === "2027" || pin === "1234") {
+      sessionStorage.setItem("fluu_rol_" + SCRIPT_ID, pin === "2027" ? "DUENO" : "EMPLEADO");
+      verificarSesion();
+    } else {
+      err.textContent = "Sin conexión y PIN no válido.";
+      err.style.display = "block";
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Entrar a Fluu";
+  }
+}
+
+function cerrarSesion() {
+  sessionStorage.removeItem("fluu_rol_" + SCRIPT_ID);
+  location.reload();
+}
 
 function cambiarTab(tab) {
   tabActual = tab;
-  document.getElementById("tabMov").className = tab === "mov" ? "tab-btn active" : "tab-btn";
-  document.getElementById("tabNuevo").className = tab === "nuevo" ? "tab-btn active" : "tab-btn";
-  document.getElementById("secMov").style.display = tab === "mov" ? "block" : "none";
-  document.getElementById("secNuevo").style.display = tab === "nuevo" ? "block" : "none";
+  const tabs = ["mov", "fiados", "pedir", "nuevo"];
+  const btns = ["tabMov", "tabFiados", "tabPedir", "tabNuevo"];
+  const secs = ["secMov", "secFiados", "secPedir", "secNuevo"];
+  tabs.forEach((t, i) => {
+    document.getElementById(btns[i]).className = t === tab ? "tab-btn active" : "tab-btn";
+    document.getElementById(secs[i]).style.display = t === tab ? "block" : "none";
+  });
 }
 
-async function cargarCatalogo() {
+async function cargarDatos() {
   try {
     const res = await fetch(API_URL);
-    catalogoCompleto = await res.json();
-    actualizarKPIs(catalogoCompleto);
-    renderizarOpciones(catalogoCompleto);
+    const data = await res.json();
+    catalogoCompleto = data.productos || [];
+    listaFiados = data.fiados || [];
+    localStorage.setItem("fluu_cache_" + SCRIPT_ID, JSON.stringify(data));
+    renderizarTodo();
   } catch (e) {
-    document.getElementById("producto").innerHTML = "<option value=''>Error al conectar con la nube</option>";
+    const cache = localStorage.getItem("fluu_cache_" + SCRIPT_ID);
+    if (cache) {
+      const data = JSON.parse(cache);
+      catalogoCompleto = data.productos || [];
+      listaFiados = data.fiados || [];
+      renderizarTodo();
+    }
   }
+}
+
+function renderizarTodo() {
+  actualizarKPIs(catalogoCompleto);
+  renderizarOpciones(catalogoCompleto);
+  renderizarFiados();
+  renderizarFaltantes();
 }
 
 function actualizarKPIs(lista) {
@@ -61,7 +143,6 @@ function filtrarProductos() {
   );
   renderizarOpciones(filtrados);
 }
-
 function agregarAlCarrito() {
   const select = document.getElementById("producto");
   const opt = select.options[select.selectedIndex];
@@ -94,7 +175,7 @@ function renderizarCarrito() {
   const listaDiv = document.getElementById("listaCarrito");
   document.getElementById("conteoCarrito").textContent = carrito.length + " art.";
   if (carrito.length === 0) {
-    listaDiv.innerHTML = "<div style='color:#64748b;font-size:0.84rem;'>Escanea o selecciona productos para armar el ticket...</div>";
+    listaDiv.innerHTML = "<div style='color:#64748b;font-size:0.84rem;'>Escanea o agrega productos al ticket...</div>";
     calcularTotales();
     return;
   }
@@ -119,6 +200,19 @@ function calcularTotales() {
   document.getElementById("valTotal").textContent = "$" + total.toFixed(2) + " MXN";
   document.getElementById("valCambio").textContent = cambio >= 0 ? "$" + cambio.toFixed(2) + " MXN" : "Falta $" + Math.abs(cambio).toFixed(2);
 }
+
+async function ventaRapida(concepto, monto) {
+  const payload = { accion: "venta_rapida", concepto: concepto, monto: Number(monto) };
+  await enviarConRespaldoOffline(payload, "Venta rápida (" + concepto + " $" + monto + ") registrada.");
+}
+
+function ventaRapidaManual() {
+  const concepto = prompt("¿Qué producto suelto / granel vendiste? (ej. Medio kilo tortilla)");
+  if (!concepto) return;
+  const monto = Number(prompt("¿Cuánto cobraste en pesos ($ MXN)?"));
+  if (monto > 0) ventaRapida(concepto, monto);
+}
+
 async function toggleScanner() {
   const readerDiv = document.getElementById("reader");
   const btnScan = document.getElementById("btnScan");
@@ -146,6 +240,11 @@ async function toggleScanner() {
         { facingMode: camara },
         { fps: 25, qrbox: { width: 280, height: 110 }, aspectRatio: 1.777778 },
         (codigoLeido) => {
+          const ahora = Date.now();
+          if (codigoLeido === ultimoCodigo && (ahora - tiempoUltimoScan) < 1800) return;
+          ultimoCodigo = codigoLeido;
+          tiempoUltimoScan = ahora;
+
           if (navigator.vibrate) navigator.vibrate(100);
           if (tabActual === "mov") {
             document.getElementById("buscador").value = codigoLeido;
@@ -155,19 +254,19 @@ async function toggleScanner() {
           } else {
             document.getElementById("newId").value = codigoLeido;
           }
-          toggleScanner();
+          if (!document.getElementById("chkRafaga").checked) toggleScanner();
         }
       );
     } catch (err) {
       alert("No se pudo abrir la cámara. Revisa los permisos.");
       escaneando = false;
       readerDiv.style.display = "none";
-      btnScan.textContent = "📷 Escanear Código de Barras";
+      btnScan.textContent = "📷 Escanear Código";
     }
   } else {
     if (html5QrCode) await html5QrCode.stop();
     readerDiv.style.display = "none";
-    btnScan.textContent = "📷 Escanear Código de Barras";
+    btnScan.textContent = "📷 Escanear Código";
     escaneando = false;
   }
 }
@@ -179,104 +278,191 @@ function setTipo(tipo) {
   document.getElementById("filaPago").style.display = tipo === "VENTA" ? "grid" : "none";
   calcularTotales();
 }
-
 async function enviarTicket() {
   const btn = document.getElementById("btnEnviar");
-  const estado = document.getElementById("estadoMov");
-
   if (carrito.length === 0) {
     agregarAlCarrito();
     if (carrito.length === 0) return;
   }
 
   btn.disabled = true;
-  btn.textContent = "Procesando ticket (" + carrito.length + ")...";
-  estado.style.display = "none";
+  btn.textContent = "Procesando (" + carrito.length + ")...";
 
-  try {
-    for (const item of carrito) {
-  await fetch(API_URL, {
-    method: "POST",
-    mode: "no-cors",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
-    body: JSON.stringify({
+  for (const item of carrito) {
+    const payload = {
       accion: "movimiento",
       id_producto: item.id_producto,
       movimiento: tipoActual,
       cantidad: item.cantidad
-    })
+    };
+    await enviarConRespaldoOffline(payload, null);
+  }
+
+  mostrarEstado("estadoMov", "ok", "¡Ticket de " + carrito.length + " artículo(s) procesado!");
+  carrito = [];
+  document.getElementById("pagoCon").value = "";
+  renderizarCarrito();
+  btn.disabled = false;
+  btn.textContent = "Registrar Ticket Completo";
+  await cargarDatos();
+}
+
+async function registrarFiado() {
+  const cliente = document.getElementById("fCliente").value.trim();
+  const telefono = document.getElementById("fTel").value.trim();
+  const monto = Number(document.getElementById("fMonto").value);
+  const concepto = document.getElementById("fConcepto").value.trim();
+  if (!cliente || monto <= 0) return alert("Escribe nombre del cliente y monto.");
+
+  const btn = document.getElementById("btnGuardarFiado");
+  btn.disabled = true;
+  await enviarConRespaldoOffline({ accion: "fiado_nuevo", cliente: cliente, telefono: telefono, concepto: concepto, monto: monto }, null);
+  mostrarEstado("estadoFiado", "ok", "Fiado de $" + monto + " anotado a " + cliente);
+  document.getElementById("fCliente").value = "";
+  document.getElementById("fTel").value = "";
+  document.getElementById("fMonto").value = "";
+  document.getElementById("fConcepto").value = "";
+  btn.disabled = false;
+  await cargarDatos();
+}
+
+function renderizarFiados() {
+  const div = document.getElementById("listaFiados");
+  const total = listaFiados.reduce((acc, f) => acc + f.saldo, 0);
+  document.getElementById("totalFiados").textContent = "$" + total.toFixed(2);
+  if (listaFiados.length === 0) {
+    div.innerHTML = "<div style='color:#64748b;font-size:0.84rem;'>Sin cuentas pendientes por cobrar.</div>";
+    return;
+  }
+  div.innerHTML = "";
+  listaFiados.forEach(f => {
+    const row = document.createElement("div");
+    row.className = "cart-item";
+    const msg = encodeURIComponent("Hola " + f.cliente + ", te saludo de la tienda para recordarte amablemente tu saldo pendiente de $" + f.saldo + " MXN (" + f.concepto + "). ¡Gracias!");
+    const waLink = f.telefono ? "https" + "://wa.me/52" + f.telefono + "?text=" + msg : "";
+    row.innerHTML = "<div><strong>" + f.cliente + "</strong> ($" + f.saldo + ")<br><small style='color:#94a3b8;'>" + f.concepto + "</small></div>" +
+      "<div>" + (waLink ? "<a href='" + waLink + "' target='_blank' class='wa-mini'>📲 Cobrar</a>" : "") +
+      "<button type='button' class='del-btn' onclick='abonarFiado(" + f.fila + "," + f.saldo + ")'>Abono</button></div>";
+    div.appendChild(row);
   });
 }
-    
-    estado.className = "estado ok";
-    estado.textContent = "¡Ticket registrado! " + carrito.length + " producto(s) actualizados.";
-    estado.style.display = "block";
-    carrito = [];
-    document.getElementById("pagoCon").value = "";
-    renderizarCarrito();
-    await cargarCatalogo();
-  } catch (e) {
-    estado.className = "err estado";
-    estado.textContent = "Error al registrar el ticket en la nube.";
-    estado.style.display = "block";
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Registrar Ticket Completo";
+
+async function abonarFiado(fila, saldoActual) {
+  const abono = Number(prompt("Saldo actual: $" + saldoActual + ". ¿Cuánto abona el cliente?"));
+  if (!abono || abono <= 0) return;
+  await enviarConRespaldoOffline({ accion: "fiado_abono", fila: fila, abono: abono }, null);
+  await cargarDatos();
+}
+
+function renderizarFaltantes() {
+  const faltantes = catalogoCompleto.filter(p => Number(p.Existencia) <= Number(p.Stock_Minimo));
+  document.getElementById("cntFaltantes").textContent = faltantes.length + " prod.";
+  const div = document.getElementById("listaFaltantes");
+  if (faltantes.length === 0) {
+    div.innerHTML = "<div style='color:#64748b;font-size:0.84rem;'>Todo tu inventario está bien surtido.</div>";
+    return;
   }
+  div.innerHTML = faltantes.map(p => "<div class='cart-item'><span>⚠️ " + p.Producto + "</span><span>Quedan: <strong>" + p.Existencia + "</strong></span></div>").join("");
+}
+
+function enviarPedidoWhatsApp() {
+  const faltantes = catalogoCompleto.filter(p => Number(p.Existencia) <= Number(p.Stock_Minimo));
+  if (faltantes.length === 0) return alert("No tienes productos en stock bajo.");
+  const lineas = faltantes.map(p => "- " + p.Producto + " (tengo " + p.Existencia + " pzas)").join("\n");
+  const texto = encodeURIComponent("Hola, buen día. Te paso mi pedido de resurtido para la tienda:\n\n" + lineas + "\n\n¡Muchas gracias!");
+  const tel = document.getElementById("telProveedor").value.trim();
+  const baseWa = "https" + "://wa.me/";
+  window.open(tel ? baseWa + "52" + tel + "?text=" + texto : baseWa + "?text=" + texto, "_blank");
 }
 
 async function guardarNuevoProducto() {
-  const btn = document.getElementById("btnGuardarNuevo");
-  const estado = document.getElementById("estadoNuevo");
   const id_producto = document.getElementById("newId").value.trim();
   const producto = document.getElementById("newNombre").value.trim();
   const precio_unitario = Number(document.getElementById("newPrecio").value);
+  const costo_compra = Number(document.getElementById("newCosto").value);
   const existencia = Number(document.getElementById("newStock").value);
   const stock_minimo = Number(document.getElementById("newMin").value);
   const negocio = document.getElementById("newNegocio").value.trim();
 
-  if (!id_producto || !producto || precio_unitario <= 0) {
-    alert("Completa código, nombre y precio del producto.");
-    return;
-  }
+  if (!id_producto || !producto || precio_unitario <= 0) return alert("Completa código, nombre y precio.");
 
+  const btn = document.getElementById("btnGuardarNuevo");
   btn.disabled = true;
-  btn.textContent = "Guardando en la nube...";
-  estado.style.display = "none";
+  await enviarConRespaldoOffline({
+    accion: "nuevo", id_producto: id_producto, negocio: negocio, producto: producto,
+    existencia: existencia, stock_minimo: stock_minimo, precio_unitario: precio_unitario, costo_compra: costo_compra
+  }, null);
+  mostrarEstado("estadoNuevo", "ok", "¡Producto " + producto + " guardado!");
+  document.getElementById("newId").value = "";
+  document.getElementById("newNombre").value = "";
+  document.getElementById("newPrecio").value = "";
+  document.getElementById("newCosto").value = "";
+  document.getElementById("newStock").value = "";
+  btn.disabled = false;
+  await cargarDatos();
+}
 
+async function enviarConRespaldoOffline(payload, mensajeOk) {
   try {
-    const res = await fetch(API_URL, {
+    await fetch(API_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        accion: "nuevo",
-        id_producto: id_producto,
-        negocio: negocio,
-        producto: producto,
-        existencia: existencia,
-        stock_minimo: stock_minimo,
-        precio_unitario: precio_unitario
-      })
+      body: JSON.stringify(payload)
     });
-    if (!res.ok) throw new Error("Error al guardar");
-
-    estado.className = "estado ok";
-    estado.textContent = "¡Producto " + producto + " agregado al catálogo!";
-    estado.style.display = "block";
-    document.getElementById("newId").value = "";
-    document.getElementById("newNombre").value = "";
-    document.getElementById("newPrecio").value = "";
-    document.getElementById("newStock").value = "";
-    await cargarCatalogo();
+    if (mensajeOk) mostrarEstado("estadoMov", "ok", mensajeOk);
   } catch (e) {
-    estado.className = "estado err";
-    estado.textContent = "Error al guardar producto en la nube.";
-    estado.style.display = "block";
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "Guardar en Catálogo";
+    const cola = JSON.parse(localStorage.getItem("fluu_cola_" + SCRIPT_ID) || "[]");
+    cola.push(payload);
+    localStorage.setItem("fluu_cola_" + SCRIPT_ID, JSON.stringify(cola));
+    actualizarBotonOffline();
+    if (mensajeOk) mostrarEstado("estadoMov", "ok", "Guardado sin internet (se subirá al volver la red).");
   }
 }
 
+function actualizarBotonOffline() {
+  const cola = JSON.parse(localStorage.getItem("fluu_cola_" + SCRIPT_ID) || "[]");
+  const btn = document.getElementById("btnSync");
+  document.getElementById("cntOffline").textContent = cola.length;
+  btn.style.display = cola.length > 0 ? "block" : "none";
+}
+
+async function sincronizarOffline() {
+  const cola = JSON.parse(localStorage.getItem("fluu_cola_" + SCRIPT_ID) || "[]");
+  if (cola.length === 0) return;
+  for (const item of cola) {
+    await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(item)
+    });
+  }
+  localStorage.removeItem("fluu_cola_" + SCRIPT_ID);
+  actualizarBotonOffline();
+  mostrarEstado("estadoMov", "ok", "¡Ventas offline sincronizadas con la nube!");
+  await cargarDatos();
+}
+
+function mostrarEstado(id, tipo, texto) {
+  const el = document.getElementById(id);
+  el.className = "estado " + tipo;
+  el.textContent = texto;
+  el.style.display = "block";
+}
+
+function actualizarEstadoRed() {
+  const badge = document.getElementById("badgeRed");
+  if (navigator.onLine) {
+    badge.className = "badge";
+    badge.textContent = "FLUU • EN LÍNEA V4.0";
+    sincronizarOffline();
+  } else {
+    badge.className = "badge offline";
+    badge.textContent = "FLUU • MODO OFFLINE";
+  }
+  actualizarBotonOffline();
+}
+
+window.addEventListener("online", actualizarEstadoRed);
+window.addEventListener("offline", actualizarEstadoRed);
 renderizarCarrito();
-cargarCatalogo();
+verificarSesion();
