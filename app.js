@@ -1,7 +1,7 @@
-const DEFAULT_SCRIPT_ID = "AKfycbzzotXNd6ngqpO2qLqisOMUXoXh6L-jFW9I_PNlkOqPJzihuC27qg3i0whj5OKvHnqlNg";
-const params = new URLSearchParams(window.location.search);
-const SCRIPT_ID = params.get("id") || DEFAULT_SCRIPT_ID;
-const API_URL = "https" + "://" + ["script", "google", "com"].join(".") + "/macros/s/" + SCRIPT_ID + "/exec";
+const MASTER_ID = "AKfycbzzotXNd6ngqpO2qLqisOMUXoXh6L-jFW9I_PNlkOqPJzihuC27qg3i0whj5OKvHnqlNg";
+const AUTH_URL = "https" + "://" + ["script", "google", "com"].join(".") + "/macros/s/" + MASTER_ID + "/exec";
+let API_URL = "";
+let TIENDA_ID = "default";
 
 let tipoActual = "VENTA";
 let tabActual = "mov";
@@ -13,13 +13,21 @@ let escaneando = false;
 let ultimoCodigo = "";
 let tiempoUltimoScan = 0;
 
+function obtenerSesionGuardada() {
+  const raw = localStorage.getItem("fluu_sesion") || sessionStorage.getItem("fluu_sesion");
+  return raw ? JSON.parse(raw) : null;
+}
+
 function verificarSesion() {
-  const rol = sessionStorage.getItem("fluu_rol_" + SCRIPT_ID);
-  if (rol) {
+  const sesion = obtenerSesionGuardada();
+  if (sesion && sesion.api_url) {
+    API_URL = sesion.api_url;
+    TIENDA_ID = btoa(sesion.tienda).slice(0, 10);
     document.getElementById("loginCard").style.display = "none";
     document.getElementById("appCard").style.display = "block";
-    document.getElementById("lblRol").textContent = rol;
-    if (rol === "EMPLEADO") {
+    document.getElementById("tituloTienda").textContent = sesion.tienda;
+    document.getElementById("lblRol").textContent = sesion.rol;
+    if (sesion.rol === "EMPLEADO") {
       document.getElementById("kpiPanel").style.display = "none";
       document.getElementById("tabPedir").style.display = "none";
       document.getElementById("tabNuevo").style.display = "none";
@@ -30,45 +38,48 @@ function verificarSesion() {
 }
 
 async function iniciarSesion() {
-  const pin = document.getElementById("pinInput").value.trim();
+  const usuario = document.getElementById("userInput").value.trim();
+  const password = document.getElementById("passInput").value.trim();
+  const recordar = document.getElementById("chkRecordar").checked;
   const btn = document.getElementById("btnLogin");
   const err = document.getElementById("estadoLogin");
-  if (!pin) return;
+  if (!usuario || !password) return;
 
   btn.disabled = true;
-  btn.textContent = "Verificando...";
+  btn.textContent = "Verificando credenciales...";
   err.style.display = "none";
 
   try {
-    const res = await fetch(API_URL, {
+    const res = await fetch(AUTH_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ accion: "login", pin: pin })
+      body: JSON.stringify({ accion: "login", usuario: usuario, password: password })
     });
     const data = await res.json();
-    if (data.ok) {
-      sessionStorage.setItem("fluu_rol_" + SCRIPT_ID, data.rol);
+    if (data.ok && data.api_url) {
+      const sesion = { tienda: data.tienda, rol: data.rol, api_url: data.api_url };
+      if (recordar) {
+        localStorage.setItem("fluu_sesion", JSON.stringify(sesion));
+      } else {
+        sessionStorage.setItem("fluu_sesion", JSON.stringify(sesion));
+      }
       verificarSesion();
     } else {
-      err.textContent = "PIN incorrecto. Intenta de nuevo.";
+      err.textContent = data.error || "Usuario o contraseña incorrectos.";
       err.style.display = "block";
     }
   } catch (e) {
-    if (pin === "2027" || pin === "1234") {
-      sessionStorage.setItem("fluu_rol_" + SCRIPT_ID, pin === "2027" ? "DUENO" : "EMPLEADO");
-      verificarSesion();
-    } else {
-      err.textContent = "Sin conexión y PIN no válido.";
-      err.style.display = "block";
-    }
+    err.textContent = "Error de red al validar acceso.";
+    err.style.display = "block";
   } finally {
     btn.disabled = false;
-    btn.textContent = "Entrar a Fluu";
+    btn.textContent = "Entrar a mi Tienda";
   }
 }
 
 function cerrarSesion() {
-  sessionStorage.removeItem("fluu_rol_" + SCRIPT_ID);
+  localStorage.removeItem("fluu_sesion");
+  sessionStorage.removeItem("fluu_sesion");
   location.reload();
 }
 
