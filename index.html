@@ -77,7 +77,8 @@
 
       <label for="producto">Producto seleccionado</label>
       <select id="producto"></select>
-
+      <button type="button" class="logout-btn" style="width:100%;margin-bottom:10px;padding:7px;" onclick="editarProductoSeleccionado()">✏️ Editar precio o stock de este producto</button>
+   
       <div class="row-2">
         <div>
           <label for="cantidad">Cantidad</label>
@@ -161,6 +162,10 @@
       <label for="telProveedor">WhatsApp del Preventista / Proveedor (opcional)</label>
       <input type="tel" id="telProveedor" placeholder="8112345678">
       <button type="button" class="submit-btn wa" onclick="enviarPedidoWhatsApp()">📲 Enviar Pedido por WhatsApp</button>
+            <hr style="border-color:#334155;margin:14px 0;">
+      <button type="button" id="btnIA" class="submit-btn" style="background:#7c3aed;" onclick="pedirConsejoIA()">🧠 Analizar Negocio con IA</button>
+      <div id="cajaIA" class="list-card" style="display:none;margin-top:10px;line-height:1.45;font-size:0.86rem;white-space:pre-line;"></div>
+
     </div>
 
     <!-- PESTAÑA 4: NUEVO PRODUCTO -->
