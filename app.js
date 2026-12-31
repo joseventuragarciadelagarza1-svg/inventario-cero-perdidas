@@ -195,19 +195,19 @@ async function enviarTicket() {
 
   try {
     for (const item of carrito) {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({
-          accion: "movimiento",
-          id_producto: item.id_producto,
-          movimiento: tipoActual,
-          cantidad: item.cantidad
-        })
-      });
-      if (!res.ok) throw new Error("Error en servidor");
-    }
-
+  await fetch(API_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({
+      accion: "movimiento",
+      id_producto: item.id_producto,
+      movimiento: tipoActual,
+      cantidad: item.cantidad
+    })
+  });
+}
+    
     estado.className = "estado ok";
     estado.textContent = "¡Ticket registrado! " + carrito.length + " producto(s) actualizados.";
     estado.style.display = "block";
