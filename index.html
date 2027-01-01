@@ -64,8 +64,12 @@
 
     <!-- PESTAÑA 1: CAJA Y TICKET MÚLTIPLE -->
     <div id="secMov">
-      <label>Venta rápida sin código (1 toque)</label>
-      <div class="quick-grid">
+     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+  <label style="margin:0;">Venta rápida sin código (1 toque)</label>
+  <button type="button" class="logout-btn" style="padding:2px 8px;font-size:0.72rem;" onclick="configurarAtajos()">⚙️ Editar atajos</button>
+</div>
+<div id="gridAtajos" class="quick-grid"></div>
+
         <button type="button" class="quick-btn" onclick="ventaRapida('Tortillas 1kg', 22)">🫓 Tortilla $22</button>
         <button type="button" class="quick-btn" onclick="ventaRapida('Pan / Bolillo', 5)">🥖 Pan $5</button>
         <button type="button" class="quick-btn" onclick="ventaRapida('Bolsa Hielo', 25)">🧊 Hielo $25</button>
@@ -163,6 +167,10 @@
       <input type="tel" id="telProveedor" placeholder="8112345678">
       <button type="button" class="submit-btn wa" onclick="enviarPedidoWhatsApp()">📲 Enviar Pedido por WhatsApp</button>
             <hr style="border-color:#334155;margin:14px 0;">
+      <hr style="border-color:#334155;margin:14px 0;">
+<button type="button" id="btnCorte" class="submit-btn" style="background:#0f766e;" onclick="verCorteDiario()">📊 Ver Corte de Caja de Hoy</button>
+<div id="cajaCorte" class="list-card" style="display:none;margin-top:10px;line-height:1.5;font-size:0.88rem;"></div>
+
       <button type="button" id="btnIA" class="submit-btn" style="background:#7c3aed;" onclick="pedirConsejoIA()">🧠 Analizar Negocio con IA</button>
       <div id="cajaIA" class="list-card" style="display:none;margin-top:10px;line-height:1.45;font-size:0.86rem;white-space:pre-line;"></div>
 
