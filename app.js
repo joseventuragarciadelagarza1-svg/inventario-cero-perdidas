@@ -33,8 +33,13 @@ function verificarSesion() {
       document.getElementById("tabNuevo").style.display = "none";
     }
     actualizarEstadoRed();
+    cargarAtajos();
     cargarDatos();
   }
+}
+async function cifrarSHA256(texto) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
 async function iniciarSesion() {
@@ -53,8 +58,8 @@ async function iniciarSesion() {
     const res = await fetch(AUTH_URL, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ accion: "login", usuario: usuario, password: password })
-    });
+      body: JSON.stringify({ accion: "login", usuario: usuario, password: password, password_hash: await cifrarSHA256(password) })
+});
     const data = await res.json();
     if (data.ok && data.api_url) {
       const sesion = { tienda: data.tienda, rol: data.rol, api_url: data.api_url };
@@ -481,8 +486,10 @@ async function editarProductoSeleccionado() {
   const prod = catalogoCompleto.find(p => String(p.ID_Producto) === String(id));
   if (!prod) return;
 
-  const nuevoPrecio = prompt("Nuevo precio de venta para " + prod.Producto + " ($ MXN):", prod.Precio_Unitario);
+  const nuevoPrecio = prompt("Precio de VENTA para " + prod.Producto + " ($ MXN):", prod.Precio_Unitario);
   if (nuevoPrecio === null) return;
+  const nuevoCosto = prompt("Costo de COMPRA (lo que te costó a ti) ($ MXN):", prod.Costo_Compra || 0);
+  if (nuevoCosto === null) return;
   const nuevoStock = prompt("Existencia física real en anaquel para " + prod.Producto + ":", prod.Existencia);
   if (nuevoStock === null) return;
 
@@ -490,9 +497,10 @@ async function editarProductoSeleccionado() {
     accion: "editar_producto",
     id_producto: id,
     precio_unitario: Number(nuevoPrecio),
+    costo_compra: Number(nuevoCosto),
     existencia: Number(nuevoStock)
   }, null);
-  mostrarEstado("estadoMov", "ok", "Producto actualizado correctamente.");
+  mostrarEstado("estadoMov", "ok", "Precio, costo y stock actualizados.");
   await cargarDatos();
 }
 
@@ -518,6 +526,65 @@ async function pedirConsejoIA() {
   } finally {
     btn.disabled = false;
     btn.textContent = "🧠 Analizar Negocio con IA";
+  }
+}
+function cargarAtajos() {
+  const guardados = JSON.parse(localStorage.getItem("fluu_atajos_" + TIENDA_ID) || "null");
+  const atajos = guardados || [
+    { nombre: "Tortillas 1kg", monto: 22 },
+    { nombre: "Pan / Bolillo", monto: 5 },
+    { nombre: "Bolsa Hielo", monto: 25 }
+  ];
+  const grid = document.getElementById("gridAtajos");
+  if (!grid) return;
+  grid.innerHTML = atajos.map(a =>
+    "<button type='button' class='quick-btn' onclick=\"ventaRapida('" + a.nombre + "', " + a.monto + ")\">⚡ " + a.nombre + " $" + a.monto + "</button>"
+  ).join("") + "<button type='button' class='quick-btn' onclick='ventaRapidaManual()'>⚖️ Granel $</button>";
+}
+
+function configurarAtajos() {
+  const nuevos = [];
+  for (let i = 1; i <= 3; i++) {
+    const nombre = prompt("Nombre del Atajo #" + i + " (ej. Copia B/N, Corte, Tortillas):");
+    if (!nombre) return;
+    const monto = Number(prompt("Precio en pesos ($ MXN) para " + nombre + ":"));
+    if (monto <= 0) return;
+    nuevos.push({ nombre: nombre.trim(), monto: monto });
+  }
+  localStorage.setItem("fluu_atajos_" + TIENDA_ID, JSON.stringify(nuevos));
+  cargarAtajos();
+}
+
+async function verCorteDiario() {
+  const btn = document.getElementById("btnCorte");
+  const caja = document.getElementById("cajaCorte");
+  btn.disabled = true;
+  btn.textContent = "📊 Calculando corte de hoy...";
+  caja.style.display = "none";
+
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ accion: "corte_diario" })
+    });
+    const data = await res.json();
+    if (data.ok) {
+      caja.innerHTML =
+        "<strong>📅 Resumen Financiero de Hoy:</strong><br>" +
+        "💵 Ventas en caja: <strong style='color:#38bdf8;'>$" + data.ventas_hoy.toFixed(2) + " MXN</strong> (" + data.movimientos_hoy + " mov.)<br>" +
+        "📈 Ganancia neta libre: <strong style='color:#34d399;'>$" + data.ganancia_hoy.toFixed(2) + " MXN</strong><br>" +
+        "📋 Fiado otorgado hoy: <strong style='color:#fb7185;'>$" + data.fiados_hoy.toFixed(2) + " MXN</strong>";
+    } else {
+      caja.textContent = "No se pudo obtener el corte diario.";
+    }
+    caja.style.display = "block";
+  } catch (e) {
+    caja.textContent = "Error al conectar para el corte diario.";
+    caja.style.display = "block";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "📊 Ver Corte de Caja de Hoy";
   }
 }
 
