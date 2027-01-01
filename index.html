@@ -62,19 +62,14 @@
     </div>
     <div id="reader"></div>
 
-    <!-- PESTAÑA 1: CAJA Y TICKET MÚLTIPLE -->
+       <!-- PESTAÑA 1: CAJA Y TICKET MÚLTIPLE -->
     <div id="secMov">
-     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-  <label style="margin:0;">Venta rápida sin código (1 toque)</label>
-  <button type="button" class="logout-btn" style="padding:2px 8px;font-size:0.72rem;" onclick="configurarAtajos()">⚙️ Editar atajos</button>
-</div>
-<div id="gridAtajos" class="quick-grid"></div>
-
-        <button type="button" class="quick-btn" onclick="ventaRapida('Tortillas 1kg', 22)">🫓 Tortilla $22</button>
-        <button type="button" class="quick-btn" onclick="ventaRapida('Pan / Bolillo', 5)">🥖 Pan $5</button>
-        <button type="button" class="quick-btn" onclick="ventaRapida('Bolsa Hielo', 25)">🧊 Hielo $25</button>
-        <button type="button" class="quick-btn" onclick="ventaRapidaManual()">⚖️ Granel $</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <label style="margin:0;">Venta rápida sin código (1 toque)</label>
+        <button type="button" class="logout-btn" style="padding:2px 8px;font-size:0.72rem;" onclick="configurarAtajos()">⚙️ Editar atajos</button>
       </div>
+      <div id="gridAtajos" class="quick-grid"></div>
+
 
       <label for="buscador">Buscar por nombre o código</label>
       <input type="text" id="buscador" placeholder="Ej. Pulparindo o 725226..." oninput="filtrarProductos()">
