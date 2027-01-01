@@ -510,7 +510,7 @@ async function pedirConsejoIA() {
       body: JSON.stringify({ accion: "analizar_ia" })
     });
     const data = await res.json();
-    caja.textContent = data.ok ? data.consejo : "No se pudo generar el análisis.";
+    caja.textContent = data.ok ? data.consejo : (data.error || "No se pudo generar el análisis.");
     caja.style.display = "block";
   } catch (e) {
     caja.textContent = "Error al conectar con el analista de IA.";
